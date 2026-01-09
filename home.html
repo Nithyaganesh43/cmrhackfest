@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Control Panel</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  text-align: center;
+  padding: 20px;
+}
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+h2 {
+  color: #333;
+  margin-bottom: 30px;
+}
+.ai-input-section {
+  margin-bottom: 40px;
+}
+.input-wrapper {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+}
+#aiInput {
+  flex: 1;
+  max-width: 500px;
+  padding: 12px 20px;
+  font-size: 16px;
+  border: 2px solid #ddd;
+  border-radius: 25px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+#aiInput:focus {
+  border-color: #4CAF50;
+}
+#sendBtn {
+  padding: 12px 30px;
+  font-size: 16px;
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+#sendBtn:hover {
+  background: #45a049;
+}
+#sendBtn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+#statusMsg {
+  margin-top: 10px;
+  min-height: 20px;
+  color: #666;
+  font-size: 14px;
+}
+.mode-indicator {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  margin-left: 10px;
+  font-weight: bold;
+}
+.mode-ai {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  margin-top: 40px;
+}
+.device {
+  padding: 20px;
+  background: #fafafa;
+  border-radius: 10px;
+}
+.device img {
+  width: 150px;
+  display: block;
+  margin: 0 auto;
+}
+.switch {
+  cursor: pointer;
+  margin-top: 10px;
+  transition: transform 0.2s;
+}
+.switch:hover {
+  transform: scale(1.05);
+}
+.device-label {
+  margin-top: 10px;
+  font-weight: bold;
+  color: #555;
+  text-transform: capitalize;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>AI-Powered Control Panel</h2>
+
+  <div class="ai-input-section">
+    <div class="input-wrapper">
+      <input type="text" id="aiInput" placeholder="Ask AI (e.g., 'turn on the light', 'all off', 'fan on')">
+      <button id="sendBtn" onclick="sendCommand()">Enter</button>
+    </div>
+    <div id="statusMsg"></div>
+  </div>
+
+  <div class="panel">
+    <div class="device">
+      <img id="lightImg" src="images/OFF_LIGHT_umccer.png">
+      <img id="lightSwitch" class="switch" src="images/OFF_SWITCH_z32zu0.jpg" onclick="toggle('light')">
+      <div class="device-label">Light</div>
+    </div>
+    <div class="device">
+      <img id="fanImg" src="images/OFF_FAN_w0gwvj.png">
+      <img id="fanSwitch" class="switch" src="images/OFF_SWITCH_z32zu0.jpg" onclick="toggle('fan')">
+      <div class="device-label">Fan</div>
+    </div>
+    <div class="device">
+      <img id="pumpImg" src="images/OFF_PUMP_dzggdz.jpg">
+      <img id="pumpSwitch" class="switch" src="images/OFF_SWITCH_z32zu0.jpg" onclick="toggle('pump')">
+      <div class="device-label">Water Pump</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= CONFIG: SET YOUR AI SERVER URL HERE ================= */
+const AI_SERVER_URL = "http://127.0.0.1:8000/predict";
+
+/* ================= IMAGES ================= */
+const img = {
+  light: {
+    on:  "images/ON_LIGHT_ydfubn.png",
+    off: "images/OFF_LIGHT_umccer.png"
+  },
+  fan: {
+    on:  "images/ON_FAN_rag7jk.gif",
+    off: "images/OFF_FAN_w0gwvj.png"
+  },
+  pump: {
+    on:  "images/ON_PUMP_dok0aa.gif",
+    off: "images/OFF_PUMP_dzggdz.jpg"
+  },
+  sw: {
+    on:  "images/ON_SWITCH_dykveo.jpg",
+    off: "images/OFF_SWITCH_z32zu0.jpg"
+  }
+};
+
+/* ================= STATE ================= */
+let state = { light: false, fan: false, pump: false };
+
+/* ================= RENDER ================= */
+function render() {
+  ["light", "fan", "pump"].forEach(d => {
+    document.getElementById(d + "Img").src = state[d] ? img[d].on : img[d].off;
+    document.getElementById(d + "Switch").src = state[d] ? img.sw.on : img.sw.off;
+  });
+}
+
+/* ================= APPLY COMMAND ================= */
+function applyCommand(cmd) {
+  if (!cmd || cmd === "null") {
+    showStatus("No valid command received", "error");
+    return;
+  }
+  
+  cmd.split('').forEach(c => {
+    if (c === '0') state.light = false;
+    if (c === '1') state.light = true;
+    if (c === '2') state.fan = false;
+    if (c === '3') state.fan = true;
+    if (c === '4') state.pump = false;
+    if (c === '5') state.pump = true;
+  });
+  
+  render();
+}
+
+/* ================= TOGGLE (Manual Control) ================= */
+function toggle(device) {
+  const cmd = {
+    light: state.light ? "0" : "1",
+    fan: state.fan ? "2" : "3",
+    pump: state.pump ? "4" : "5"
+  }[device];
+  
+  applyCommand(cmd);
+  showStatus("Command executed successfully!", "success");
+}
+
+/* ================= SHOW STATUS ================= */
+function showStatus(msg, type = "info", mode = null) {
+  const statusEl = document.getElementById("statusMsg");
+  
+  let modeIndicator = "";
+  if (mode === "ai") {
+    modeIndicator = '<span class="mode-indicator mode-ai">AI Mode</span>';
+  }
+  
+  statusEl.innerHTML = msg + modeIndicator;
+  statusEl.style.color = type === "error" ? "#f44336" : type === "success" ? "#4CAF50" : "#666";
+  
+  if (type === "success" || type === "error") {
+    setTimeout(() => {
+      statusEl.innerHTML = "";
+    }, 3000);
+  }
+}
+
+
+
+/* ================= SEND COMMAND TO AI SERVER ================= */
+async function sendCommand() {
+  const input = document.getElementById("aiInput");
+  const userCommand = input.value.trim();
+  
+  if (!userCommand) {
+    showStatus("Please enter a command", "error");
+    return;
+  }
+  
+  const sendBtn = document.getElementById("sendBtn");
+  sendBtn.disabled = true;
+  showStatus("Processing...", "info");
+  
+  try {
+    const response = await fetch(AI_SERVER_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        text:userCommand
+      })
+    });
+    
+    if (!response.ok) {
+      throw new Error("AI server returned error");
+    }
+    
+    const data = await response.json();
+    console.log("AI Server Response:", data); // Debug log
+    
+    // Get prediction from server response
+    let aiResponse = data.prediction;
+    
+    // Convert to string if it's a number
+    if (typeof aiResponse === 'number') {
+      aiResponse = aiResponse.toString();
+    }
+    
+    if (!aiResponse || aiResponse === "null" || aiResponse === "") {
+      showStatus("AI couldn't understand that command", "error", "ai");
+    } else {
+      applyCommand(aiResponse);
+      showStatus("Command executed successfully!", "success", "ai");
+      input.value = "";
+    }
+    
+  } catch (error) {
+    console.error("AI server error:", error);
+    showStatus("Error: AI server is not available. Please check the server connection.", "error");
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+/* ================= ENTER KEY SUPPORT ================= */
+document.getElementById("aiInput").addEventListener("keypress", function(e) {
+  if (e.key === "Enter") {
+    sendCommand();
+  }
+});
+
+/* ================= INITIAL RENDER ================= */
+render();
+</script>
+</body>
+</html>
